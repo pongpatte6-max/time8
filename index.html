@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CCTV Time Analyzer</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    body {
+      background-color: #121212;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    .container {
+      background-color: #1e1e1e;
+      border-radius: 8px;
+      padding: 16px;
+      width: 100%;
+      max-width: 600px;
+      box-sizing: border-box;
+    }
+
+    #captureArea {
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      padding: 10px 15px !important;
+      position: relative;
+    }
+
+    .section {
+      margin-bottom: 12px !important;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      margin-bottom: 8px !important;
+      color: #000000;
+    }
+
+    .form-group-mobile {
+      margin-bottom: 8px !important;
+    }
+
+    label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: #000000;
+      margin-bottom: 3px !important;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* จัดสไตล์ข้อความหัวข้อเมื่อมาอยู่หน้ากล่องเลือกวันที่ */
+    .input-row label {
+      margin-bottom: 0 !important;
+      white-space: nowrap;
+      min-width: 75px;
+      font-size: 0.9rem;
+    }
+
+    input[type="datetime-local"], select, input[type="text"] {
+      background-color: #ffffff;
+      border: 1px solid #ccc;
+      color: #000000;
+      padding: 8px !important;
+      border-radius: 4px;
+      font-size: 0.95rem;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    input[type="datetime-local"] {
+      flex: 2;
+    }
+
+    select {
+      flex: 1;
+    }
+
+    .result-box {
+      background: none !important;
+      border: none !important;
+      padding: 2px 0 !important;
+      margin-top: 4px !important;
+      color: #0056b3 !important;
+      font-size: 0.95rem;
+      font-weight: bold;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+
+    .watermark-credit {
+      text-align: right;
+      font-size: 0.8rem;
+      color: #666666;
+      margin-top: 10px !important;
+      font-style: italic;
+    }
+
+    #imagePreviewBox {
+      display: none;
+      margin-top: 15px;
+      background: #1e1e1e;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      width: 100%;
+      max-width: 600px;
+      box-sizing: border-box;
+    }
+
+    #imagePreviewBox p {
+      color: #ffc107;
+      font-size: 0.9rem;
+      font-weight: bold;
+      margin-top: 0;
+      margin-bottom: 10px;
+    }
+
+    #resultImage {
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div id="captureArea">
+      
+      <div class="section">
+        <div class="section-title">1. เทียบเวลา</div>
+        
+        <div class="form-group-mobile">
+          <input type="text" id="locationName" placeholder="ระบุสถานที่ หรือ ชื่อคดี..." oninput="autoGenerateImage()">
+        </div>
+
+        <div class="form-group-mobile">
+          <div class="input-row">
+            <label>เวลากล้อง :</label>
+            <input type="datetime-local" id="cctvBaseDate" onchange="autoGenerateImage()">
+            <select id="cctvBaseSec" onchange="autoGenerateImage()"></select>
+          </div>
+        </div>
+        
+        <div class="form-group-mobile">
+          <div class="input-row">
+            <label>เวลาจริง :</label>
+            <input type="datetime-local" id="realBaseDate" onchange="autoGenerateImage()">
+            <select id="realBaseSec" onchange="autoGenerateImage()"></select>
+          </div>
+        </div>
+        
+        <div class="result-box" id="diffResult">ผลวิเคราะห์ความคลาดเคลื่อนจะแสดงที่นี่</div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">2. แปลงเวลา</div>
+        
+        <div class="form-group-mobile">
+          <label>รู้เวลาจริง หาเวลาในกล้อง :</label>
+          <div class="input-row">
+            <input type="datetime-local" id="case1Input" onchange="autoGenerateImage()">
+            <select id="case1Sec" onchange="autoGenerateImage()"></select>
+          </div>
+        </div>
+        <div class="result-box" id="case1Result">เวลาที่ต้องดูในกล้อง: -</div>
+        
+        <div class="form-group-mobile" style="margin-top: 10px;">
+          <label>รู้เวลาในกล้อง หาเวลาจริง :</label>
+          <div class="input-row">
+            <input type="datetime-local" id="case2Input" onchange="autoGenerateImage()">
+            <select id="case2Sec" onchange="autoGenerateImage()"></select>
+          </div>
+        </div>
+        <div class="result-box" id="case2Result">เวลาจริงที่เกิดเหตุ: -</div>
+      </div>
+
+      <div class="watermark-credit">Dev. by สืบสวนเมืองลุง</div>
+
+    </div>
+  </div>
+
+  <div id="imagePreviewBox">
+    <p>👇 กดแช่ที่รูปภาพด้านล่างค้างไว้ แล้วเลือก "บันทึกภาพ"</p>
+    <img id="resultImage" alt="CCTV Report Image">
+  </div>
+
+  <script>
+    window.onload = function() {
+      const selects = ['cctvBaseSec', 'realBaseSec', 'case1Sec', 'case2Sec'];
+      selects.forEach(id => {
+        const select = document.getElementById(id);
+        for (let i = 0; i < 60; i++) {
+          let opt = document.createElement('option');
+          let val = i < 10 ? '0' + i : i;
+          opt.value = i;
+          opt.innerHTML = val + ' วิ';
+          select.appendChild(opt);
+        }
+      });
+    };
+
+    let globalDiffMs = null; 
+
+    function getDateWithSeconds(dateId, secId) {
+      const dateVal = document.getElementById(dateId).value;
+      if (!dateVal) return null;
+      const d = new Date(dateVal);
+      const sec = parseInt(document.getElementById(secId).value) || 0;
+      const dS = new Date(d.getTime()); 
+      dS.setSeconds(sec);
+      dS.setMilliseconds(0);
+      return dS;
+    }
+
+    function calculateTimeDiff() {
+      const cctvTime = getDateWithSeconds('cctvBaseDate', 'cctvBaseSec');
+      const realTime = getDateWithSeconds('realBaseDate', 'realBaseSec');
+      const resultDiv = document.getElementById('diffResult');
+
+      if (!cctvTime || !realTime) {
+        resultDiv.innerHTML = "รอข้อมูลเปรียบเทียบเวลา...";
+        globalDiffMs = null;
+        return;
+      }
+
+      globalDiffMs = cctvTime.getTime() - realTime.getTime();
+      const absDiff = Math.abs(globalDiffMs);
+      const days = Math.floor(absDiff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((absDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((absDiff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((absDiff % (1000 * 60)) / 1000);
+
+      let textResult = "";
+      if (globalDiffMs > 0) {
+        textResult = `กล้องเร็วกว่าเวลาจริง: ${days}วัน ${hours}ชม. ${minutes}น. ${seconds}วิ`;
+      } else if (globalDiffMs < 0) {
+        textResult = `กล้องช้ากว่าเวลาจริง: ${days}วัน ${hours}ชม. ${minutes}น. ${seconds}วิ`;
+      } else {
+        textResult = "เวลากล้องตรงกับเวลาจริง";
+      }
+
+      resultDiv.innerHTML = textResult;
+      convertTime(1);
+      convertTime(2);
+    }
+
+    function convertTime(type) {
+      if (globalDiffMs === null) return;
+
+      if (type === 1) {
+        const realInput = getDateWithSeconds('case1Input', 'case1Sec');
+        const resBox = document.getElementById('case1Result');
+        if (!realInput) { resBox.innerHTML = "เวลาที่ต้องดูในกล้อง: -"; return; }
+        const targetCctvTime = new Date(realInput.getTime() + globalDiffMs);
+        resBox.innerHTML = "เวลาในกล้อง: " + formatDateTime(targetCctvTime);
+      } else if (type === 2) {
+        const cctvInput = getDateWithSeconds('case2Input', 'case2Sec');
+        const resBox = document.getElementById('case2Result');
+        if (!cctvInput) { resBox.innerHTML = "เวลาจริงที่เกิดเหตุ: -"; return; }
+        const targetRealTime = new Date(cctvInput.getTime() - globalDiffMs);
+        resBox.innerHTML = "เวลาจริง: " + formatDateTime(targetRealTime);
+      }
+    }
+
+    function formatDateTime(dateObj) {
+      if (!dateObj) return '-';
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const hr = String(dateObj.getHours()).padStart(2, '0');
+      const min = String(dateObj.getMinutes()).padStart(2, '0');
+      const sec = String(dateObj.getSeconds()).padStart(2, '0');
+      return `${d}/${m}/${y} ${hr}:${min}:${sec}`;
+    }
+
+    function autoGenerateImage() {
+      calculateTimeDiff();
+
+      const cctvTime = getDateWithSeconds('cctvBaseDate', 'cctvBaseSec');
+      const realTime = getDateWithSeconds('realBaseDate', 'realBaseSec');
+
+      if (!cctvTime || !realTime) {
+        document.getElementById('imagePreviewBox').style.display = 'none';
+        return;
+      }
+
+      const captureElement = document.getElementById('captureArea');
+
+      html2canvas(captureElement, {
+        backgroundColor: '#ffffff',
+        scale: 2,
+        useCORS: true
+      }).then(canvas => {
+        const imgData = canvas.toDataURL('image/png');
+        document.getElementById('resultImage').src = imgData;
+        document.getElementById('imagePreviewBox').style.display = 'block';
+      }).catch(err => {
+        console.error(err);
+      });
+    }
+  </script>
+</body>
+</html>
